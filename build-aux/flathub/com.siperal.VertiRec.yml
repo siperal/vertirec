@@ -60,5 +60,4 @@ modules:
       - type: git
         url: https://github.com/siperal/vertirec.git
         tag: v1.0.0
-        # Fill in after tagging: git rev-parse v1.0.0
-        commit: COMMIT_OF_v1.0.0
+        commit: 74d6857ef2b032378f118275345c3f49b4489406

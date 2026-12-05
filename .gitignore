@@ -7,3 +7,4 @@ repo/
 _build/
 *.flatpak
 .flatpak-builder-build.log
+dist/
