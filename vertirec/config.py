@@ -39,6 +39,7 @@ DEFAULTS = {
     "countdown": 3,
     "output_dir": _default_output_dir(),
     "restore_token": None,
+    "language": None,  # None = follow the system language
 }
 
 

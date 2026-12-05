@@ -22,6 +22,8 @@ import math
 import cairo
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
 
+from vertirec.i18n import _
+
 BAR = 36       # top bar height
 BORDER = 3     # border thickness around the recorded area
 FOOT = 22      # footer height
@@ -227,7 +229,7 @@ class RecordingFrame(Gtk.Window):
 
         # Timer / countdown text.
         if self.countdown is not None:
-            text = f"Starting in {self.countdown}…"
+            text = _("Starting in {n}…").format(n=self.countdown)
         elif self.recording:
             text = f"● {fmt_time(self.elapsed)} / {fmt_time(self.limit)}"
         else:

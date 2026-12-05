@@ -15,16 +15,23 @@ from vertirec import APP_ID, __version__  # noqa: E402
 from vertirec.clicks import ClickEffects  # noqa: E402
 from vertirec.config import TIME_LIMITS, Config  # noqa: E402
 from vertirec.frame import STEP, RecordingFrame, fmt_time  # noqa: E402
+from vertirec.i18n import LANGUAGES, _, get_language, set_language  # noqa: E402
 from vertirec.recorder import Recorder  # noqa: E402
 
 IDLE, PREPARING, COUNTDOWN, RECORDING, STOPPING = range(5)
+
+WAITING_MSG = "Waiting for screen sharing permission… (choose the monitor the frame is on)"
 
 CSS = b"""
 .timer { font-size: 30px; font-weight: bold; font-feature-settings: "tnum"; }
 .timer.recording { color: #e01b24; }
 .record-button { font-size: 15px; font-weight: bold; padding: 10px 18px; }
 .dim { opacity: 0.65; }
+.brand { opacity: 0.55; }
+.brand:hover { opacity: 0.9; }
 """
+
+BRAND_URL = "https://www.siperal.com"
 
 
 class ControlWindow(Gtk.ApplicationWindow):
@@ -35,7 +42,7 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.set_resizable(False)
         self.set_icon_name("media-record")
 
-        header = Gtk.HeaderBar(title="VertiRec", subtitle="Vertical recorder for Reels",
+        header = Gtk.HeaderBar(title="VertiRec", subtitle=_("Vertical recorder for Reels"),
                                show_close_button=True)
         self.set_titlebar(header)
 
@@ -50,10 +57,10 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.progress = Gtk.ProgressBar()
         box.pack_start(self.progress, False, False, 0)
 
-        self.record_btn = Gtk.Button(label="●  Record")
+        self.record_btn = Gtk.Button(label=_("●  Record"))
         self.record_btn.get_style_context().add_class("record-button")
         self.record_btn.get_style_context().add_class("destructive-action")
-        self.record_btn.set_tooltip_text("Start / stop recording (Ctrl+R)")
+        self.record_btn.set_tooltip_text(_("Start / stop recording (Ctrl+R)"))
         self.record_btn.connect("clicked", lambda *_: app.toggle_recording())
         box.pack_start(self.record_btn, False, False, 0)
 
@@ -63,18 +70,18 @@ class ControlWindow(Gtk.ApplicationWindow):
 
         def add_row(label, widget, tooltip=None):
             nonlocal row
-            lbl = Gtk.Label(label=label, xalign=0)
+            lbl = Gtk.Label(label=_(label), xalign=0)
             grid.attach(lbl, 0, row, 1, 1)
             widget.set_hexpand(True)
             grid.attach(widget, 1, row, 1, 1)
             if tooltip:
-                lbl.set_tooltip_text(tooltip)
-                widget.set_tooltip_text(tooltip)
+                lbl.set_tooltip_text(_(tooltip))
+                widget.set_tooltip_text(_(tooltip))
             row += 1
 
         self.limit_combo = Gtk.ComboBoxText()
         for secs, label in TIME_LIMITS:
-            self.limit_combo.append(str(secs), label)
+            self.limit_combo.append(str(secs), _(label))
         if not self.limit_combo.set_active_id(str(cfg["time_limit"])):
             self.limit_combo.set_active(1)
         self.limit_combo.connect("changed", self._on_limit_changed)
@@ -83,7 +90,7 @@ class ControlWindow(Gtk.ApplicationWindow):
 
         self.fps_combo = Gtk.ComboBoxText()
         for fps in (30, 60):
-            self.fps_combo.append(str(fps), f"{fps} fps")
+            self.fps_combo.append(str(fps), _("{fps} fps").format(fps=fps))
         self.fps_combo.set_active_id(str(cfg["fps"]))
         self.fps_combo.connect("changed", self._on_fps_changed)
         add_row("Frame rate", self.fps_combo)
@@ -93,12 +100,12 @@ class ControlWindow(Gtk.ApplicationWindow):
         self._size_guard = False
         self.size_spin.connect("value-changed", self._on_size_changed)
         add_row("Frame height", self.size_spin,
-                "On-screen height of the frame in pixels. The video is always "
-                "1080×1920; a taller frame gives a sharper result.")
+                "On-screen height of the frame in pixels. The video is always 1080×1920; "
+                "a taller frame gives a sharper result.")
 
         self.countdown_combo = Gtk.ComboBoxText()
         for n in (0, 3, 5):
-            self.countdown_combo.append(str(n), "Off" if n == 0 else f"{n} seconds")
+            self.countdown_combo.append(str(n), _("Off") if n == 0 else _("{n} seconds").format(n=n))
         if not self.countdown_combo.set_active_id(str(cfg["countdown"])):
             self.countdown_combo.set_active_id("3")
         self.countdown_combo.connect("changed", self._on_countdown_changed)
@@ -114,7 +121,7 @@ class ControlWindow(Gtk.ApplicationWindow):
         row += 1
 
         self.folder_btn = Gtk.FileChooserButton(
-            title="Save recordings to", action=Gtk.FileChooserAction.SELECT_FOLDER)
+            title=_("Save recordings to"), action=Gtk.FileChooserAction.SELECT_FOLDER)
         os.makedirs(cfg["output_dir"], exist_ok=True)
         self.folder_btn.set_filename(cfg["output_dir"])
         self.folder_btn.connect("file-set", self._on_folder_set)
@@ -124,21 +131,45 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.status = Gtk.Label(xalign=0, wrap=True, max_width_chars=40, selectable=True)
         box.pack_start(self.status, False, False, 0)
         actions = Gtk.Box(spacing=6)
-        self.open_file_btn = Gtk.Button(label="Play last recording", sensitive=False)
+        self.open_file_btn = Gtk.Button(label=_("Play last recording"),
+                                        sensitive=bool(app.last_file))
         self.open_file_btn.connect("clicked", lambda *_: app.open_last(False))
-        self.open_dir_btn = Gtk.Button(label="Open folder")
+        self.open_dir_btn = Gtk.Button(label=_("Open folder"))
         self.open_dir_btn.connect("clicked", lambda *_: app.open_last(True))
         actions.pack_start(self.open_file_btn, True, True, 0)
         actions.pack_start(self.open_dir_btn, True, True, 0)
         box.pack_start(actions, False, False, 0)
 
         hint = Gtk.Label(
-            label="Drag the frame's top bar to move it. Scroll on it or drag the "
-                  "bottom-right corner to resize. Only what is inside the frame "
-                  "is recorded, and you can drag it while recording.",
+            label=_("Drag the frame's top bar to move it. Scroll on it or drag the bottom-right "
+                    "corner to resize. Only what is inside the frame is recorded, and you can "
+                    "drag it while recording."),
             xalign=0, wrap=True, max_width_chars=40)
         hint.get_style_context().add_class("dim")
         box.pack_start(hint, False, False, 0)
+
+        # Bottom row: language picker (left), small branding link (right).
+        # Both live in the control window only, never on the recording frame.
+        bottom = Gtk.Box(spacing=6)
+        box.pack_start(bottom, False, False, 0)
+
+        self.lang_combo = Gtk.ComboBoxText(tooltip_text=_("Language"))
+        for code, name in LANGUAGES:
+            self.lang_combo.append(code, name)
+        self.lang_combo.set_active_id(get_language())
+        self.lang_combo.connect("changed", self._on_language_changed)
+        globe = Gtk.Image.new_from_icon_name("preferences-desktop-locale-symbolic",
+                                             Gtk.IconSize.MENU)
+        globe.get_style_context().add_class("dim")
+        bottom.pack_start(globe, False, False, 0)
+        bottom.pack_start(self.lang_combo, False, False, 0)
+
+        link = f'<a href="{BRAND_URL}" title="{BRAND_URL}">Siperal</a>'
+        brand = Gtk.Label(valign=Gtk.Align.CENTER)
+        brand.set_markup(f"<small>VertiRec {__version__} · "
+                         f"{_('by {brand}').format(brand=link)}</small>")
+        brand.get_style_context().add_class("brand")
+        bottom.pack_end(brand, False, False, 0)
 
         accel = Gtk.AccelGroup()
         accel.connect(Gdk.keyval_from_name("r"), Gdk.ModifierType.CONTROL_MASK, 0,
@@ -181,7 +212,13 @@ class ControlWindow(Gtk.ApplicationWindow):
             self.app.config["output_dir"] = path
             self.app.config.save()
 
-    def _on_delete(self, *_):
+    def _on_language_changed(self, combo):
+        code = combo.get_active_id()
+        if code and code != get_language():
+            # Rebuild after this signal handler returns (it destroys this combo).
+            GLib.idle_add(self.app.change_language, code)
+
+    def _on_delete(self, *_args):
         return self.app.request_quit()
 
 
@@ -201,6 +238,7 @@ class VertiRecApp(Gtk.Application):
         self._countdown_id = 0
         self._quit_after_stop = False
         self._clicks_running = False
+        self._status = ("", {}, False)
 
     # ---------------------------------------------------------- startup
     def do_activate(self):
@@ -208,6 +246,7 @@ class VertiRecApp(Gtk.Application):
             self.window.present()
             return
         self.config = Config()
+        set_language(self.config["language"])
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(
@@ -217,8 +256,8 @@ class VertiRecApp(Gtk.Application):
         self.recorder.connect("ready", self._on_rec_ready)
         self.recorder.connect("started", self._on_rec_started)
         self.recorder.connect("stopped", self._on_rec_stopped)
-        self.recorder.connect("error", lambda _r, msg: self.set_status(msg, error=True))
-        self.recorder.connect("warning", lambda _r, msg: self.set_status(msg, error=True))
+        self.recorder.connect("error", self._on_rec_message)
+        self.recorder.connect("warning", self._on_rec_message)
         self.recorder.connect("restore-token", self._on_restore_token)
         self.clicks = ClickEffects()
 
@@ -236,6 +275,28 @@ class VertiRecApp(Gtk.Application):
         self.update_clicks_status()
         self.set_status("Ready. Position the frame over what you want to record.")
         self.refresh()
+
+    def _on_rec_message(self, _rec, template, detail):
+        self.set_status(template, error=True, detail=detail)
+
+    def change_language(self, code):
+        """Switch the UI language and rebuild the control window."""
+        if self.state != IDLE:
+            self.window.lang_combo.set_active_id(get_language())
+            return False
+        set_language(code)
+        self.config["language"] = code
+        self.config.save()
+        old = self.window
+        x, y = old.get_position()
+        self.window = ControlWindow(self)
+        self.window.show_all()
+        self.window.move(x, y)
+        old.destroy()
+        self.update_clicks_status()
+        self._render_status()
+        self.refresh()
+        return False
 
     def _default_frame_height(self):
         display = Gdk.Display.get_default()
@@ -264,8 +325,7 @@ class VertiRecApp(Gtk.Application):
 
     def _prepare(self):
         self.state = PREPARING
-        self.set_status("Waiting for screen sharing permission… "
-                        "(choose the monitor the frame is on)")
+        self.set_status(WAITING_MSG)
         self.recorder.prepare(self.frame.region(), self.config["restore_token"])
         self.refresh()
 
@@ -356,12 +416,13 @@ class VertiRecApp(Gtk.Application):
         self.state = IDLE
         if path:
             self.last_file = path
-            self.set_status(f"Saved {fmt_time(duration)} video:\n{path}")
+            self.set_status("Saved {duration} video:\n{path}",
+                            duration=fmt_time(duration), path=path)
             self.window.open_file_btn.set_sensitive(True)
-            note = Gio.Notification.new("Recording saved")
+            note = Gio.Notification.new(_("Recording saved"))
             note.set_body(os.path.basename(path))
             self.send_notification("saved", note)
-        elif self.window.status.get_text().startswith(("Waiting", "Get ready", "Starting")):
+        elif self._status[0] in (WAITING_MSG, "Get ready…", "Starting…"):
             self.set_status("Recording cancelled.")
         self.refresh()
         if self._quit_after_stop:
@@ -378,7 +439,7 @@ class VertiRecApp(Gtk.Application):
 
         w = self.window
         w.timer.set_text(f"{fmt_time(elapsed)} / {fmt_time(limit)}" if countdown is None
-                         else f"Starting in {countdown}…")
+                         else _("Starting in {n}…").format(n=countdown))
         ctx = w.timer.get_style_context()
         (ctx.add_class if self.state == RECORDING else ctx.remove_class)("recording")
         w.progress.set_fraction(min(1.0, elapsed / limit) if limit else 0.0)
@@ -390,25 +451,32 @@ class VertiRecApp(Gtk.Application):
             RECORDING: "■  Stop",
             STOPPING: "Saving…",
         }
-        w.record_btn.set_label(labels[self.state])
+        w.record_btn.set_label(_(labels[self.state]))
         w.record_btn.set_sensitive(self.state != STOPPING)
         for widget in (w.limit_combo, w.fps_combo, w.size_spin, w.countdown_combo,
-                       w.folder_btn, w.clicks_switch):
+                       w.folder_btn, w.clicks_switch, w.lang_combo):
             widget.set_sensitive(not busy)
 
-    def set_status(self, text, error=False):
+    def set_status(self, template, error=False, **kwargs):
+        """Show a status message. `template` is the untranslated English text;
+        it is kept so it can be re-translated when the language changes."""
+        self._status = (template, kwargs, error)
         if error:
-            print(f"vertirec: {text}")
+            print(f"vertirec: {template.format(**kwargs)}")
+        self._render_status()
+
+    def _render_status(self):
+        template, kwargs, error = self._status
+        text = GLib.markup_escape_text(_(template).format(**kwargs))
         self.window.status.set_markup(
-            f'<span foreground="#e66100">{GLib.markup_escape_text(text)}</span>'
-            if error else GLib.markup_escape_text(text))
+            f'<span foreground="#e66100">{text}</span>' if error else text)
 
     def update_clicks_status(self):
         if not self.config["click_effects"]:
             self.window.clicks_status.set_text("")
             return
         ok, text = self.clicks.status()
-        self.window.clicks_status.set_text("" if ok else text)
+        self.window.clicks_status.set_text("" if ok else _(text))
 
     def _on_frame_changed(self, final):
         self.recorder.set_region(self.frame.region())

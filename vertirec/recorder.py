@@ -46,8 +46,10 @@ class Recorder(GObject.Object):
         "started": (GObject.SignalFlags.RUN_FIRST, None, ()),
         # Emitted when the file has been finalized (path, or "" on failure).
         "stopped": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
-        "error": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
-        "warning": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        # (English message template, detail): the app translates the template
+        # and fills "{detail}" with the (untranslated) technical error.
+        "error": (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
+        "warning": (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
         "restore-token": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
     }
 
@@ -134,7 +136,8 @@ class Recorder(GObject.Object):
             self.session = portal.create_screencast_session_finish(result)
         except GLib.Error as e:
             cancelled = e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)
-            self._fail("" if cancelled else f"Could not create a screen cast session: {e.message}")
+            self._fail("" if cancelled else "Could not create a screen cast session: {detail}",
+                       e.message)
             return
         self._closed_id = self.session.connect("closed", self._on_session_closed)
         self.session.start(None, self._cancellable, self._on_session_started)
@@ -145,7 +148,7 @@ class Recorder(GObject.Object):
         except GLib.Error as e:
             cancelled = (e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)
                          or "cancel" in e.message.lower())
-            self._fail("" if cancelled else f"Screen sharing was not started: {e.message}")
+            self._fail("" if cancelled else "Screen sharing was not started: {detail}", e.message)
             return
         if not ok:
             self._fail("")
@@ -175,8 +178,8 @@ class Recorder(GObject.Object):
             sw, sh = props.get("size", (0, 0))
             if px <= cx < px + sw and py <= cy < py + sh:
                 return node_id, props
-        self.emit("warning", "The recording frame is not on the monitor you shared; "
-                             "recording the closest part of the shared monitor.")
+        self.emit("warning", "The recording frame is not on the monitor you shared; recording "
+                             "the closest part of the shared monitor.", "")
         return streams[0]
 
     def _on_session_closed(self, _session):
@@ -192,7 +195,7 @@ class Recorder(GObject.Object):
             desc = PIPELINE.replace("{fps}", str(self.fps)).replace("{gop}", str(self.fps * 2))
             self.pipeline = Gst.parse_launch(desc)
         except GLib.Error as e:
-            self._fail(f"Could not build the GStreamer pipeline: {e.message}")
+            self._fail("Could not build the GStreamer pipeline: {detail}", e.message)
             return
         src = self.pipeline.get_by_name("src")
         src.set_property("fd", self.pw_fd)
@@ -248,7 +251,7 @@ class Recorder(GObject.Object):
         if (cl, ct) != (left, top) and not self._warned_clamp:
             self._warned_clamp = True
             GLib.idle_add(self.emit, "warning",
-                          "Part of the frame is outside the shared monitor.")
+                          "Part of the frame is outside the shared monitor.", "")
         return cl, ct, fw - cl - cw, fh - ct - ch
 
     def _on_eos(self, _bus, _msg):
@@ -257,7 +260,7 @@ class Recorder(GObject.Object):
     def _on_error(self, _bus, msg):
         err, debug = msg.parse_error()
         print(f"vertirec: GStreamer error: {err.message}\n{debug}")
-        self.emit("error", f"Recording error: {err.message}")
+        self.emit("error", "Recording error: {detail}", err.message)
         self._finish(self.path if self._started and os.path.exists(self.path) else "")
 
     def _force_stop(self):
@@ -300,12 +303,12 @@ class Recorder(GObject.Object):
         self._cancellable = None
         self._node_id = None
 
-    def _fail(self, message):
+    def _fail(self, message, detail=""):
         self._teardown_session()
         if self.pipeline is not None:
             self.pipeline.set_state(Gst.State.NULL)
             self.pipeline = None
         if message:
-            self.emit("error", message)
+            self.emit("error", message, detail)
         self.emit("stopped", "")
 
