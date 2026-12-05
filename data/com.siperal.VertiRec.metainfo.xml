@@ -85,6 +85,16 @@
   </requires>
 
   <releases>
+    <release version="1.0.1" date="2026-12-05">
+      <description>
+        <p>Robustness and security improvements.</p>
+        <ul>
+          <li>Settings are checked when loaded, so a damaged settings file can no longer crash the app</li>
+          <li>The settings file is now readable only by you</li>
+          <li>The click-effect extension uses less of GNOME Shell's time while recording</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-05">
       <description>
         <p>First release.</p>

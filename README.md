@@ -54,6 +54,24 @@ The frame's border and bars sit *outside* the recorded area and never appear in 
 | `videocrop` updated on every frame | The frame can be moved during recording |
 | GNOME Shell extension for clicks | Wayland apps cannot see global clicks; the extension draws ripples on the shell stage, so they show up in the screen cast. It is idle unless VertiRec is recording. |
 
+## Compatibility
+
+VertiRec and its click-effect extension have been **tested only on GNOME 51** (Fedora 45,
+Wayland session). The extension declares GNOME 45–51 because it only uses APIs that exist
+since GNOME 45, but those older versions have not been tested. Bug reports are welcome
+in [GitHub issues](https://github.com/siperal/vertirec/issues).
+
+## Privacy and security
+
+- VertiRec records only the area inside the frame, and only after you grant screen sharing
+  through GNOME's own permission dialog. Nothing is uploaded anywhere; videos stay in the
+  folder you choose.
+- The click-effect extension never records anything. It only reads the mouse button state
+  while VertiRec is recording, and draws ripples. Its D-Bus interface (`Start`, `Stop`,
+  `Ping`) returns no data.
+- The Flatpak has no network access. It can only write to `~/Videos/VertiRec`, or to a folder
+  you pick in the file chooser.
+
 ## Files
 
 - `vertirec/app.py`: control window and recording flow
@@ -65,6 +83,12 @@ The frame's border and bars sit *outside* the recorded area and never appear in 
 - `data/`: desktop entry, AppStream metainfo, icons, store screenshot
 - `meson.build`: install rules (used by the Flatpak build)
 - `build-aux/flatpak/`: local Flatpak manifest; `build-aux/flathub/`: manifest for the Flathub submission
+
+## Credits
+
+Created by [Siperal](https://www.siperal.com). The code was written with
+[Claude](https://claude.com/claude-code), Anthropic's AI coding assistant, under Siperal's
+direction and review.
 
 ## License
 

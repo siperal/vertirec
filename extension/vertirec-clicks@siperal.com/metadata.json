@@ -2,7 +2,14 @@
   "uuid": "vertirec-clicks@siperal.com",
   "name": "VertiRec Click Effects",
   "description": "Companion extension for the VertiRec vertical screen recorder. While VertiRec is recording, it shows a ripple wherever the mouse is clicked, so clicks are visible in the video. It does nothing when VertiRec is not recording.",
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
-  "url": "https://github.com/siperal/vertirec",
-  "version": 2
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/siperal/vertirec"
 }

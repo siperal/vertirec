@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs VertiRec for the current user (no root needed).
-set -e
+set -eu
+: "${HOME:?HOME is not set}"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.local/share/vertirec"
 UUID="vertirec-clicks@siperal.com"

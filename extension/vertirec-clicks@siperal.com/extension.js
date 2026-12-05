@@ -33,7 +33,7 @@ const IFACE = `
 </node>`;
 
 const VERSION = 1;
-const POLL_MS = 8;
+const POLL_MS = 10;
 const RIPPLE_SIZE = 64;
 const DOT_SIZE = 22;
 
@@ -65,6 +65,8 @@ export default class VertiRecClicksExtension extends Extension {
         }
         this._dbus?.unexport();
         this._dbus = null;
+        this._actors = null;
+        this._dots = null;
     }
 
     // ---- D-Bus methods -------------------------------------------------
@@ -109,7 +111,10 @@ export default class VertiRecClicksExtension extends Extension {
         if (this._pollId)
             return;
         [, , this._lastMods] = global.get_pointer();
-        this._pollId = GLib.timeout_add(GLib.PRIORITY_HIGH, POLL_MS, () => {
+        // Button presses delivered to application windows are not emitted on
+        // the stage, so poll the pointer state instead. This only runs between
+        // Start() and Stop(), i.e. while VertiRec is recording.
+        this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
             this._poll();
             return GLib.SOURCE_CONTINUE;
         });
@@ -121,7 +126,7 @@ export default class VertiRecClicksExtension extends Extension {
             GLib.source_remove(this._pollId);
             this._pollId = 0;
         }
-        for (const actor of this._actors)
+        for (const actor of [...this._actors])
             actor.destroy();
         this._actors.clear();
         this._dots.clear();
