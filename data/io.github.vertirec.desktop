@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VertiRec
+GenericName=Vertical Screen Recorder
+Comment=Record a 9:16 area of the screen for Instagram Reels
+Exec=@BIN@
+Icon=media-record
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=screen;recorder;reels;instagram;vertical;screencast;
+StartupWMClass=io.github.vertirec

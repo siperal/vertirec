@@ -1,0 +1,7 @@
+{
+  "uuid": "vertirec-clicks@vertirec.github.io",
+  "name": "VertiRec Click Effects",
+  "description": "Shows a ripple wherever the mouse is clicked while VertiRec is recording, so clicks are visible in the screen recording.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 1
+}
