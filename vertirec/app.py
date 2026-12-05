@@ -22,6 +22,9 @@ from vertirec.recorder import Recorder  # noqa: E402
 
 IDLE, PREPARING, COUNTDOWN, RECORDING, STOPPING = range(5)
 
+MANUAL_EXTENSION_MSG = ("Download “vertirec-clicks@siperal.com.shell-extension.zip” from the page "
+                        "that just opened, run “gnome-extensions install” on it, then log out "
+                        "and back in once.")
 WAITING_MSG = "Waiting for screen sharing permission… (choose the monitor the frame is on)"
 
 CSS = b"""
@@ -521,7 +524,14 @@ class VertiRecApp(Gtk.Application):
             self.update_clicks_status()
         elif action == "install":
             self.window.clicks_action.set_sensitive(False)
-            self.clicks.install(lambda _ok: self.update_clicks_status())
+            self.clicks.install(self._on_clicks_installed)
+
+    def _on_clicks_installed(self, _ok, manual):
+        self.update_clicks_status()
+        if manual:
+            # The releases page was opened in the browser; explain the rest.
+            self.window.clicks_status.set_text(_(MANUAL_EXTENSION_MSG))
+            self.window.clicks_status.show()
 
     def _on_frame_changed(self, final):
         self.recorder.set_region(self.frame.region())

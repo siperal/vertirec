@@ -85,6 +85,12 @@
   </requires>
 
   <releases>
+    <release version="1.0.2" date="2026-12-05">
+      <description>
+        <p>The “Install…” button for click effects now opens the VertiRec release page,
+          where the extension can be downloaded, and explains how to install it.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-05">
       <description>
         <p>Robustness and security improvements.</p>

@@ -2,5 +2,5 @@
 # SPDX-FileCopyrightText: 2026 Siperal
 """VertiRec - vertical (9:16) screen recorder for Instagram Reels on GNOME."""
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 APP_ID = "com.siperal.VertiRec"

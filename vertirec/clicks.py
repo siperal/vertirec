@@ -17,7 +17,8 @@ UUID = "vertirec-clicks@siperal.com"
 BUS_NAME = "com.siperal.VertiRec.Clicks"
 PATH = "/com/siperal/VertiRec/Clicks"
 IFACE = "com.siperal.VertiRec.Clicks"
-EGO_URL = "https://extensions.gnome.org/extension-info/?uuid=" + UUID
+# Where the extension zip is published while it is not on extensions.gnome.org.
+RELEASES_URL = "https://github.com/siperal/vertirec/releases/latest"
 
 SHELL = "org.gnome.Shell.Extensions"
 SHELL_PATH = "/org/gnome/Shell/Extensions"
@@ -92,18 +93,25 @@ class ClickEffects:
     def install(self, callback):
         """Ask GNOME Shell to install the extension from extensions.gnome.org.
 
-        GNOME Shell shows its own confirmation dialog. `callback(ok)` is called
-        when done. If the Shell refuses, the extension page is opened instead.
+        GNOME Shell shows its own confirmation dialog. `callback(ok, manual)`
+        is called when done. If the Shell cannot install it (e.g. the extension
+        is not on extensions.gnome.org), the GitHub releases page is opened
+        instead and `manual` is True.
         """
         def done(bus, res):
+            manual = False
             try:
                 result = bus.call_finish(res).unpack()[0]
                 ok = result == "successful"
             except GLib.Error as e:
                 print(f"vertirec: InstallRemoteExtension failed: {e.message}")
-                Gio.AppInfo.launch_default_for_uri(EGO_URL, None)
                 ok = False
-            callback(ok and self.available())
+                manual = True
+                try:
+                    Gio.AppInfo.launch_default_for_uri(RELEASES_URL, None)
+                except GLib.Error as e2:
+                    print(f"vertirec: could not open {RELEASES_URL}: {e2.message}")
+            callback(ok and self.available(), manual)
 
         self.bus.call(SHELL, SHELL_PATH, SHELL, "InstallRemoteExtension",
                       GLib.Variant("(s)", (UUID,)), GLib.VariantType("(s)"),

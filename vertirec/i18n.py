@@ -84,6 +84,11 @@ TR = {
     "Log out and back in once to activate click effects.":
         "Tıklama efektlerini etkinleştirmek için bir kez oturumu kapatıp yeniden açın.",
     "Install…": "Kur…",
+    "Download “vertirec-clicks@siperal.com.shell-extension.zip” from the page that just "
+    "opened, run “gnome-extensions install” on it, then log out and back in once.":
+        "Az önce açılan sayfadan “vertirec-clicks@siperal.com.shell-extension.zip” "
+        "dosyasını indirin, “gnome-extensions install” komutuyla kurun, ardından bir kez "
+        "oturumu kapatıp yeniden açın.",
     "Turn on": "Aç",
 
     # Recorder
