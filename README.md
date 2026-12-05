@@ -10,6 +10,20 @@ A vertical (9:16) screen recorder for Instagram Reels on GNOME (Wayland).
 
 ## Install
 
+**With GNOME Software (Flatpak):** open <https://siperal.github.io/vertirec/> and press
+**Install**. This adds VertiRec's signed Flatpak repository, so updates arrive through
+GNOME Software. Or in a terminal:
+
+```sh
+flatpak install --user https://siperal.github.io/vertirec/com.siperal.VertiRec.flatpakref
+```
+
+Each [GitHub release](https://github.com/siperal/vertirec/releases) also has a `.flatpak`
+file that installs the same way.
+
+For click ripples, install the *VertiRec Click Effects* extension from the release's
+`.shell-extension.zip` (`gnome-extensions install <zip>`, then log out and back in once).
+
 **From source, without Flatpak:**
 
 ```sh
@@ -78,7 +92,7 @@ in [GitHub issues](https://github.com/siperal/vertirec/issues).
 - `vertirec/i18n.py`: English and Turkish UI text
 - `data/`: desktop entry, AppStream metainfo, icons, store screenshot
 - `meson.build`: install rules (used by the Flatpak build)
-- `build-aux/flatpak/`: local Flatpak manifest; `build-aux/flathub/`: manifest for the Flathub submission
+- `build-aux/flatpak/`: Flatpak manifest; `build-aux/publish-flatpak-repo.sh`: builds and signs the self-hosted repository
 
 ## Credits
 

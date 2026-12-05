@@ -1,8 +1,8 @@
-# Local development manifest: builds VertiRec from this checkout.
+# Builds VertiRec from this checkout. Used for local testing and by
+# build-aux/publish-flatpak-repo.sh for the self-hosted repository.
 #   flatpak run org.flatpak.Builder --user --install --force-clean \
 #       build-dir build-aux/flatpak/com.siperal.VertiRec.yml
-# The Flathub manifest (build-aux/flathub/) is identical except that the
-# vertirec module is built from a git tag.
+# Not for Flathub submission (see PUBLISHING.md).
 id: com.siperal.VertiRec
 runtime: org.gnome.Platform
 runtime-version: '51'
