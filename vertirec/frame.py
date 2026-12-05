@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Siperal
 """The on-screen 9:16 recording frame.
 
 It is an override-redirect (popup) X11 window, so VertiRec can position it

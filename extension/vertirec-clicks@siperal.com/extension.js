@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Siperal
 // VertiRec Click Effects
 //
 // On Wayland, ordinary applications can neither see global mouse clicks nor
@@ -15,10 +17,13 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const OBJECT_PATH = '/io/github/vertirec/Clicks';
+// Own a dedicated bus name so a sandboxed (Flatpak) VertiRec can reach this
+// object without needing access to all of org.gnome.Shell.
+const BUS_NAME = 'com.siperal.VertiRec.Clicks';
+const OBJECT_PATH = '/com/siperal/VertiRec/Clicks';
 const IFACE = `
 <node>
-  <interface name="io.github.vertirec.Clicks">
+  <interface name="com.siperal.VertiRec.Clicks">
     <method name="Start"/>
     <method name="Stop"/>
     <method name="Ping">
@@ -48,10 +53,16 @@ export default class VertiRecClicksExtension extends Extension {
         this._actors = new Set();
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._dbus.export(Gio.DBus.session, OBJECT_PATH);
+        this._nameId = Gio.bus_own_name_on_connection(
+            Gio.DBus.session, BUS_NAME, Gio.BusNameOwnerFlags.NONE, null, null);
     }
 
     disable() {
         this._stop();
+        if (this._nameId) {
+            Gio.bus_unown_name(this._nameId);
+            this._nameId = 0;
+        }
         this._dbus?.unexport();
         this._dbus = null;
     }

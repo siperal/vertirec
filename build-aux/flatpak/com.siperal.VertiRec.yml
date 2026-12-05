@@ -1,0 +1,64 @@
+# Local development manifest: builds VertiRec from this checkout.
+#   flatpak run org.flatpak.Builder --user --install --force-clean \
+#       build-dir build-aux/flatpak/com.siperal.VertiRec.yml
+# The Flathub manifest (build-aux/flathub/) is identical except that the
+# vertirec module is built from a git tag.
+id: com.siperal.VertiRec
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: vertirec
+
+finish-args:
+  # The recording frame must be placed at absolute screen coordinates, which
+  # Wayland clients cannot do, so VertiRec deliberately runs through XWayland.
+  - --socket=x11
+  - --share=ipc
+  # Default place for recordings (any other folder goes through the portal).
+  - --filesystem=xdg-videos/VertiRec:create
+  # (The click-effect extension's bus name, com.siperal.VertiRec.Clicks, is
+  # under the app ID, so talking to it is allowed by default.)
+  # Check whether that extension is installed/enabled and offer to install it
+  # from extensions.gnome.org (GNOME Shell shows its own confirmation dialog).
+  - --talk-name=org.gnome.Shell.Extensions
+  # The bundled x264 GStreamer plugin lives in /app.
+  - --env=GST_PLUGIN_PATH=/app/lib/gstreamer-1.0
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - '*.a'
+  - '*.la'
+
+modules:
+  # H.264 encoder. The GNOME/Freedesktop runtime has no H.264 encoder.
+  - name: x264
+    config-opts:
+      - --enable-shared
+      - --enable-pic
+      - --disable-cli
+    sources:
+      - type: git
+        url: https://code.videolan.org/videolan/x264.git
+        commit: b35605ace3ddf7c1a5d67a2eb553f034aef41d55
+
+  # Only the x264enc element; version matches the runtime's GStreamer.
+  - name: gst-plugins-ugly-x264
+    buildsystem: meson
+    config-opts:
+      - -Dauto_features=disabled
+      - -Dgpl=enabled
+      - -Dx264=enabled
+      - -Ddoc=disabled
+      - -Dnls=disabled
+      - -Dtests=disabled
+    sources:
+      - type: archive
+        url: https://gstreamer.freedesktop.org/src/gst-plugins-ugly/gst-plugins-ugly-1.28.6.tar.xz
+        sha256: ee279da13a740fd7f060d631a673223fa3bcc8c33d350c8d0264bd332a24ecd8
+
+  - name: vertirec
+    buildsystem: meson
+    sources:
+      - type: dir
+        path: ../..

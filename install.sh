@@ -1,9 +1,10 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Installs VertiRec for the current user (no root needed).
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.local/share/vertirec"
-UUID="vertirec-clicks@vertirec.github.io"
+UUID="vertirec-clicks@siperal.com"
 EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$UUID"
 
 echo "Checking dependencies…"
@@ -24,11 +25,18 @@ fi
 echo "Installing app to $DEST"
 rm -rf "$DEST"
 mkdir -p "$DEST" "$HOME/.local/bin" "$HOME/.local/share/applications"
-cp -r "$SRC/vertirec" "$SRC/bin" "$DEST/"
+mkdir -p "$DEST/bin"
+cp -r "$SRC/vertirec" "$DEST/"
+cp "$SRC/bin/vertirec" "$DEST/bin/"
 find "$DEST" -name __pycache__ -prune -exec rm -rf {} +
 ln -sf "$DEST/bin/vertirec" "$HOME/.local/bin/vertirec"
-sed "s|@BIN@|$DEST/bin/vertirec|" "$SRC/data/io.github.vertirec.desktop" \
-    > "$HOME/.local/share/applications/io.github.vertirec.desktop"
+sed "s|^Exec=vertirec|Exec=$DEST/bin/vertirec|" "$SRC/data/com.siperal.VertiRec.desktop" \
+    > "$HOME/.local/share/applications/com.siperal.VertiRec.desktop"
+for kind in scalable symbolic; do
+    mkdir -p "$HOME/.local/share/icons/hicolor/$kind/apps"
+    cp "$SRC/data/icons/hicolor/$kind/apps/"*.svg "$HOME/.local/share/icons/hicolor/$kind/apps/"
+done
+gtk-update-icon-cache -q -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 echo "Installing click-effect GNOME Shell extension"
@@ -46,7 +54,7 @@ esac
 
 echo
 echo "Done. Start VertiRec from the app grid or run: vertirec"
-if ! gdbus call --session --dest org.gnome.Shell --object-path /io/github/vertirec/Clicks \
-        --method io.github.vertirec.Clicks.Ping >/dev/null 2>&1; then
+if ! gdbus call --session --dest com.siperal.VertiRec.Clicks --object-path /com/siperal/VertiRec/Clicks \
+        --method com.siperal.VertiRec.Clicks.Ping >/dev/null 2>&1; then
     echo "NOTE: log out and back in once so GNOME Shell loads the click-effect extension."
 fi

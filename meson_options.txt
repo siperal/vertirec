@@ -1,0 +1,2 @@
+option('shell_extension', type: 'boolean', value: false,
+       description: 'Also install the click-effect GNOME Shell extension system-wide (not for Flatpak)')

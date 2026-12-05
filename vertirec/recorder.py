@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Siperal
 """Screen capture through the xdg-desktop-portal ScreenCast API + GStreamer.
 
     portal (monitor, cursor embedded) -> pipewiresrc -> videocrop (frame area)
@@ -29,13 +31,35 @@ PIPELINE = (
     "! videorate "
     "! video/x-raw,framerate={fps}/1 "
     "! queue max-size-buffers=0 max-size-bytes=0 max-size-time=3000000000 "
-    "! x264enc name=enc speed-preset=veryfast pass=qual quantizer=19 "
-    "key-int-max={gop} threads=0 "
-    "! video/x-h264,profile=high,stream-format=avc "
+    "! videoconvert "
+    "! {encoder} "
     "! h264parse "
     "! mp4mux faststart=true "
     "! filesink name=sink"
 )
+
+
+# H.264 encoders in order of preference: (element, pipeline fragment).
+# x264 gives the best quality for screen content; the others are fallbacks
+# for systems without it (e.g. Fedora without RPM Fusion).
+ENCODERS = [
+    ("x264enc", "x264enc name=enc speed-preset=veryfast pass=qual quantizer=19 "
+                "key-int-max={gop} threads=0 ! video/x-h264,profile=high,stream-format=avc"),
+    ("openh264enc", "openh264enc name=enc usage-type=screen complexity=high "
+                    "rate-control=bitrate bitrate={bps} gop-size={gop}"),
+    ("vah264enc", "vah264enc name=enc bitrate={kbps} key-int-max={gop}"),
+    ("nvh264enc", "nvh264enc name=enc bitrate={kbps} gop-size={gop}"),
+]
+
+
+def pick_encoder(fps):
+    kbps = 12000 if fps <= 30 else 16000
+    for element, fragment in ENCODERS:
+        if Gst.ElementFactory.find(element) is not None:
+            return element, (fragment.replace("{gop}", str(fps * 2))
+                             .replace("{kbps}", str(kbps))
+                             .replace("{bps}", str(kbps * 1000)))
+    return None, None
 
 
 class Recorder(GObject.Object):
@@ -191,8 +215,14 @@ class Recorder(GObject.Object):
 
     # ------------------------------------------------------------ pipeline
     def _build_pipeline(self, node_id):
+        element, encoder = pick_encoder(self.fps)
+        if encoder is None:
+            self._fail("No H.264 video encoder is available (install x264 or OpenH264 "
+                       "for GStreamer).")
+            return
+        print(f"vertirec: using {element}")
         try:
-            desc = PIPELINE.replace("{fps}", str(self.fps)).replace("{gop}", str(self.fps * 2))
+            desc = PIPELINE.replace("{fps}", str(self.fps)).replace("{encoder}", encoder)
             self.pipeline = Gst.parse_launch(desc)
         except GLib.Error as e:
             self._fail("Could not build the GStreamer pipeline: {detail}", e.message)

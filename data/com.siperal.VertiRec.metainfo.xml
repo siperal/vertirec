@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- SPDX-FileCopyrightText: 2026 Siperal -->
+<component type="desktop-application">
+  <id>com.siperal.VertiRec</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>VertiRec</name>
+  <summary>Record your screen in vertical 9:16</summary>
+  <summary xml:lang="tr">Ekranınızı dikey 9:16 olarak kaydedin</summary>
+
+  <developer id="com.siperal">
+    <name>Siperal</name>
+  </developer>
+
+  <description>
+    <p>
+      VertiRec records a vertical 9:16 part of your screen, ready to upload as an
+      Instagram Reel, a TikTok video or a YouTube Short. Place the frame over what
+      you want to show, press record, and get a 1080×1920 MP4 video.
+    </p>
+    <p xml:lang="tr">
+      VertiRec, ekranınızın dikey 9:16 oranındaki bir bölümünü kaydeder; video
+      Instagram Reels, TikTok veya YouTube Shorts için yüklemeye hazırdır.
+      Çerçeveyi göstermek istediğiniz alanın üzerine yerleştirin, kayda başlayın
+      ve 1080×1920 MP4 videonuzu alın.
+    </p>
+    <ul>
+      <li>Drag the frame anywhere on the screen, even while recording</li>
+      <li xml:lang="tr">Çerçeveyi ekranda istediğiniz yere, kayıt sırasında bile sürükleyin</li>
+      <li>Saves 1080×1920 H.264 MP4 videos at 30 or 60 frames per second</li>
+      <li xml:lang="tr">30 veya 60 kare/saniye hızında 1080×1920 H.264 MP4 video kaydeder</li>
+      <li>Stops automatically at the Reels time limit: 90 seconds, 3 minutes or 20 minutes</li>
+      <li xml:lang="tr">Reels süre sınırında otomatik olarak durur: 90 saniye, 3 dakika veya 20 dakika</li>
+      <li>Records the mouse pointer and shows a ripple on every click</li>
+      <li xml:lang="tr">Fare imlecini kaydeder ve her tıklamada bir dalga efekti gösterir</li>
+      <li>Optional countdown before the recording starts</li>
+      <li xml:lang="tr">Kayıt başlamadan önce isteğe bağlı geri sayım</li>
+      <li>English and Turkish user interface</li>
+      <li xml:lang="tr">İngilizce ve Türkçe arayüz</li>
+    </ul>
+    <p>
+      Click effects need the free “VertiRec Click Effects” GNOME Shell extension,
+      which VertiRec can install for you. The first time you record, GNOME asks
+      which screen VertiRec may record.
+    </p>
+    <p xml:lang="tr">
+      Tıklama efektleri için ücretsiz “VertiRec Click Effects” GNOME Shell eklentisi
+      gerekir; VertiRec bu eklentiyi sizin için kurabilir. İlk kayıtta GNOME,
+      VertiRec'in hangi ekranı kaydedebileceğini sorar.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">com.siperal.VertiRec.desktop</launchable>
+  <provides>
+    <binary>vertirec</binary>
+  </provides>
+
+  <url type="homepage">https://www.siperal.com</url>
+  <url type="bugtracker">https://github.com/siperal/vertirec/issues</url>
+  <url type="vcs-browser">https://github.com/siperal/vertirec</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/siperal/vertirec/master/data/screenshots/controls.png</image>
+      <caption>Recording settings and the time limit</caption>
+      <caption xml:lang="tr">Kayıt ayarları ve süre sınırı</caption>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <releases>
+    <release version="1.0.0" date="2026-12-05">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

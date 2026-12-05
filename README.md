@@ -10,18 +10,28 @@ A vertical (9:16) screen recorder for Instagram Reels on GNOME (Wayland).
 
 ## Install
 
+**From Flathub / GNOME Software** (once published): search for *VertiRec*.
+For click ripples, press **Install…** next to "Click effects" in the app. GNOME Shell then
+installs the free *VertiRec Click Effects* extension from extensions.gnome.org.
+
+**From source, without Flatpak:**
+
 ```sh
 ./install.sh
 ```
 
 This installs the app to `~/.local/share/vertirec`, adds `vertirec` to `~/.local/bin`,
-adds a launcher to the app grid, and installs the **VertiRec Click Effects** GNOME Shell extension.
-**Log out and back in once** so GNOME Shell loads the extension. It's only needed for click ripples.
+adds a launcher to the app grid, and installs the click-effect extension.
+**Log out and back in once** so GNOME Shell loads the extension.
 
-To run without installing: `./bin/vertirec`
+To run straight from the checkout: `./bin/vertirec`
 
-Requirements (already present on a standard Fedora Workstation + RPM Fusion):
-`python3-gobject gtk3 libportal pipewire-gstreamer gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly` (x264).
+Requirements (standard on Fedora Workstation):
+`python3-gobject gtk3 libportal pipewire-gstreamer gstreamer1-plugins-good gstreamer1-plugins-bad-free`,
+plus an H.264 encoder. VertiRec picks the first available of x264 (`gstreamer1-plugins-ugly`
+from RPM Fusion; best quality), OpenH264 (`gstreamer1-plugin-openh264`), VA-API or NVENC.
+
+**Flatpak build:** see [PUBLISHING.md](PUBLISHING.md).
 
 ## Use
 
@@ -50,4 +60,12 @@ The frame's border and bars sit *outside* the recorded area and never appear in 
 - `vertirec/frame.py`: the draggable 9:16 frame
 - `vertirec/recorder.py`: portal + GStreamer capture pipeline
 - `vertirec/clicks.py`: D-Bus client for the click-effect extension
-- `extension/vertirec-clicks@vertirec.github.io/`: the GNOME Shell extension
+- `extension/vertirec-clicks@siperal.com/`: the GNOME Shell extension
+- `vertirec/i18n.py`: English and Turkish UI text
+- `data/`: desktop entry, AppStream metainfo, icons, store screenshot
+- `meson.build`: install rules (used by the Flatpak build)
+- `build-aux/flatpak/`: local Flatpak manifest; `build-aux/flathub/`: manifest for the Flathub submission
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Siperal
 """Minimal UI translations.
 
 Strings are written in English in the code and looked up with _(). Each
@@ -72,11 +74,17 @@ TR = {
     "Recording cancelled.": "Kayıt iptal edildi.",
 
     # Click-effect extension
-    "Click-effect extension is not loaded. Run ./install.sh, then log out and back in once.":
-        "Tıklama efekti eklentisi yüklü değil. ./install.sh komutunu çalıştırın, "
-        "ardından bir kez oturumu kapatıp yeniden açın.",
-    "Click-effect extension is installed but disabled.":
-        "Tıklama efekti eklentisi kurulu ama devre dışı.",
+    "Click effects need the free “VertiRec Click Effects” GNOME extension.":
+        "Tıklama efektleri için ücretsiz “VertiRec Click Effects” GNOME eklentisi gerekir.",
+    "The click-effect extension is installed but turned off.":
+        "Tıklama efekti eklentisi kurulu ama kapalı.",
+    "The click-effect extension does not support this GNOME version yet.":
+        "Tıklama efekti eklentisi bu GNOME sürümünü henüz desteklemiyor.",
+    "The click-effect extension failed to load.": "Tıklama efekti eklentisi yüklenemedi.",
+    "Log out and back in once to activate click effects.":
+        "Tıklama efektlerini etkinleştirmek için bir kez oturumu kapatıp yeniden açın.",
+    "Install…": "Kur…",
+    "Turn on": "Aç",
 
     # Recorder
     "Could not create a screen cast session: {detail}":
@@ -95,6 +103,8 @@ TR = {
     "Part of the frame is outside the shared monitor.":
         "Çerçevenin bir kısmı paylaşılan monitörün dışında.",
     "Recording error: {detail}": "Kayıt hatası: {detail}",
+    "No H.264 video encoder is available (install x264 or OpenH264 for GStreamer).":
+        "Kullanılabilir H.264 video kodlayıcı yok (GStreamer için x264 veya OpenH264 kurun).",
 }
 
 _CATALOGS = {"en": {}, "tr": TR}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# VertiRec launcher (installed by Meson).
+# The recording frame needs absolute window positioning, so VertiRec runs
+# through XWayland.
+export GDK_BACKEND=x11
+export PYTHONPATH="@pkgdatadir@${PYTHONPATH:+:$PYTHONPATH}"
+exec @PYTHON@ -m vertirec "$@"

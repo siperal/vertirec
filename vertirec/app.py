@@ -1,15 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Siperal
 """VertiRec main application: control window + recording frame."""
 
 import os
-import subprocess
 import time
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("Xdp", "1.0")
 gi.require_foreign("cairo")
-from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk, Xdp  # noqa: E402
 
 from vertirec import APP_ID, __version__  # noqa: E402
 from vertirec.clicks import ClickEffects  # noqa: E402
@@ -40,7 +42,7 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.app = app
         cfg = app.config
         self.set_resizable(False)
-        self.set_icon_name("media-record")
+        self.set_icon_name(APP_ID)
 
         header = Gtk.HeaderBar(title="VertiRec", subtitle=_("Vertical recorder for Reels"),
                                show_close_button=True)
@@ -115,16 +117,27 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.clicks_switch.connect("notify::active", self._on_clicks_toggled)
         add_row("Click effects", self.clicks_switch,
                 "Show a ripple at every mouse click in the recording.")
-        self.clicks_status = Gtk.Label(xalign=0, wrap=True, max_width_chars=40)
+        clicks_box = Gtk.Box(spacing=8)
+        self.clicks_status = Gtk.Label(xalign=0, wrap=True, max_width_chars=30, hexpand=True)
         self.clicks_status.get_style_context().add_class("dim")
-        grid.attach(self.clicks_status, 0, row, 2, 1)
+        self.clicks_action = Gtk.Button(valign=Gtk.Align.CENTER, no_show_all=True)
+        self.clicks_action.connect("clicked", lambda *_: app.clicks_action())
+        clicks_box.pack_start(self.clicks_status, True, True, 0)
+        clicks_box.pack_start(self.clicks_action, False, False, 0)
+        grid.attach(clicks_box, 0, row, 2, 1)
         row += 1
 
-        self.folder_btn = Gtk.FileChooserButton(
-            title=_("Save recordings to"), action=Gtk.FileChooserAction.SELECT_FOLDER)
-        os.makedirs(cfg["output_dir"], exist_ok=True)
-        self.folder_btn.set_filename(cfg["output_dir"])
-        self.folder_btn.connect("file-set", self._on_folder_set)
+        # A plain button + native chooser: inside Flatpak this uses the file
+        # chooser portal, which also grants access to the chosen folder.
+        self.folder_btn = Gtk.Button()
+        folder_box = Gtk.Box(spacing=6)
+        folder_box.pack_start(Gtk.Image.new_from_icon_name("folder-symbolic", Gtk.IconSize.BUTTON),
+                              False, False, 0)
+        self.folder_label = Gtk.Label(xalign=0, ellipsize=3)  # Pango.EllipsizeMode.END
+        folder_box.pack_start(self.folder_label, True, True, 0)
+        self.folder_btn.add(folder_box)
+        self.folder_btn.connect("clicked", self._on_choose_folder)
+        self._show_folder()
         add_row("Save to", self.folder_btn)
 
         # Status + last file
@@ -206,11 +219,22 @@ class ControlWindow(Gtk.ApplicationWindow):
         self.app.config.save()
         self.app.update_clicks_status()
 
-    def _on_folder_set(self, btn):
-        path = btn.get_filename()
-        if path:
-            self.app.config["output_dir"] = path
+    def _show_folder(self):
+        path = self.app.config["output_dir"]
+        self.folder_label.set_text(GLib.filename_display_basename(path))
+        self.folder_btn.set_tooltip_text(path)
+
+    def _on_choose_folder(self, _btn):
+        chooser = Gtk.FileChooserNative.new(_("Save recordings to"), self,
+                                            Gtk.FileChooserAction.SELECT_FOLDER, None, None)
+        current = self.app.config["output_dir"]
+        if os.path.isdir(current):
+            chooser.set_current_folder(current)
+        if chooser.run() == Gtk.ResponseType.ACCEPT and chooser.get_filename():
+            self.app.config["output_dir"] = chooser.get_filename()
             self.app.config.save()
+            self._show_folder()
+        chooser.destroy()
 
     def _on_language_changed(self, combo):
         code = combo.get_active_id()
@@ -260,6 +284,11 @@ class VertiRecApp(Gtk.Application):
         self.recorder.connect("warning", self._on_rec_message)
         self.recorder.connect("restore-token", self._on_restore_token)
         self.clicks = ClickEffects()
+        self.portal = Xdp.Portal.new()
+        try:
+            os.makedirs(self.config["output_dir"], exist_ok=True)
+        except OSError as e:
+            print(f"vertirec: cannot create {self.config['output_dir']}: {e}")
 
         height = self.config["frame_height"] or self._default_frame_height()
         self.frame = RecordingFrame(height, self.config["frame_x"], self.config["frame_y"],
@@ -270,8 +299,6 @@ class VertiRecApp(Gtk.Application):
         self.frame.show_all()
         self._place_control_window()
 
-        if self.config["click_effects"] and not self.clicks.available():
-            self.clicks.try_enable()
         self.update_clicks_status()
         self.set_status("Ready. Position the frame over what you want to record.")
         self.refresh()
@@ -472,11 +499,29 @@ class VertiRecApp(Gtk.Application):
             f'<span foreground="#e66100">{text}</span>' if error else text)
 
     def update_clicks_status(self):
-        if not self.config["click_effects"]:
-            self.window.clicks_status.set_text("")
-            return
-        ok, text = self.clicks.status()
-        self.window.clicks_status.set_text("" if ok else _(text))
+        w = self.window
+        ok, text, action = (True, "", None)
+        if self.config["click_effects"]:
+            ok, text, action = self.clicks.status()
+        self._clicks_next = action
+        w.clicks_status.set_text("" if ok else _(text))
+        w.clicks_status.set_visible(not ok)
+        labels = {"install": "Install…", "enable": "Turn on"}
+        if action in labels:
+            w.clicks_action.set_label(_(labels[action]))
+            w.clicks_action.set_sensitive(True)
+            w.clicks_action.show()
+        else:
+            w.clicks_action.hide()
+
+    def clicks_action(self):
+        action = getattr(self, "_clicks_next", None)
+        if action == "enable":
+            self.clicks.enable()
+            self.update_clicks_status()
+        elif action == "install":
+            self.window.clicks_action.set_sensitive(False)
+            self.clicks.install(lambda _ok: self.update_clicks_status())
 
     def _on_frame_changed(self, final):
         self.recorder.set_region(self.frame.region())
@@ -488,21 +533,26 @@ class VertiRecApp(Gtk.Application):
             self.config.save()
 
     def open_last(self, folder):
-        target = self.config["output_dir"]
+        """Play the last recording, or show it in the file manager.
+
+        Uses the OpenURI portal, which works both inside and outside Flatpak."""
+        flags = Xdp.OpenUriFlags.NONE
         if folder and self.last_file:
-            # Highlight the file in Files (Nautilus) if possible.
-            try:
-                Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
-                    "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                    "org.freedesktop.FileManager1", "ShowItems",
-                    GLib.Variant("(ass)", ([Gio.File.new_for_path(self.last_file).get_uri()], "")),
-                    None, Gio.DBusCallFlags.NONE, 2000, None)
-                return
-            except GLib.Error:
-                pass
-        elif not folder and self.last_file:
-            target = self.last_file
-        subprocess.Popen(["xdg-open", target], start_new_session=True)
+            uri = Gio.File.new_for_path(self.last_file).get_uri()
+            self.portal.open_directory(None, uri, flags, None,
+                                       self._on_opened, Xdp.Portal.open_directory_finish)
+            return
+        target = self.last_file if (self.last_file and not folder) else self.config["output_dir"]
+        uri = Gio.File.new_for_path(target).get_uri()
+        self.portal.open_uri(None, uri, flags, None, self._on_opened, Xdp.Portal.open_uri_finish)
+
+    @staticmethod
+    def _on_opened(portal, result, finish):
+        try:
+            finish(portal, result)
+        except GLib.Error as e:
+            if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
+                print(f"vertirec: could not open: {e.message}")
 
     def request_quit(self):
         """Returns True to keep the window open (still finishing a file)."""
