@@ -10,10 +10,6 @@ A vertical (9:16) screen recorder for Instagram Reels on GNOME (Wayland).
 
 ## Install
 
-**From Flathub / GNOME Software** (once published): search for *VertiRec*.
-For click ripples, press **Install…** next to "Click effects" in the app. GNOME Shell then
-installs the free *VertiRec Click Effects* extension from extensions.gnome.org.
-
 **From source, without Flatpak:**
 
 ```sh
