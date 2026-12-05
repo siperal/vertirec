@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VertiRec: vertical screen recorder for GNOME</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; --accent: #3584e4; --fg: #241f31; --bg: #fafafa; --card: #ffffff; --muted: #5e5c64; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #f6f5f4; --bg: #1e1e1e; --card: #2a2a2a; --muted: #c0bfbc; } }
+  body { margin: 0; font: 16px/1.55 Cantarell, "Noto Sans", system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  header { display: flex; align-items: center; gap: 1rem; }
+  header img { width: 72px; height: 72px; }
+  h1 { margin: 0; font-size: 2rem; }
+  .tagline { margin: .2rem 0 0; color: var(--muted); }
+  .card { background: var(--card); border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .button { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: bold; padding: .7rem 1.3rem; border-radius: 8px; }
+  code, pre { font-family: "Source Code Pro", monospace; font-size: .9em; }
+  pre { background: rgba(127,127,127,.12); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; }
+  h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  a { color: var(--accent); }
+  footer { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <div>
+      <h1>VertiRec</h1>
+      <p class="tagline">Record a vertical 9:16 part of your screen on GNOME, ready for Reels, TikTok and Shorts.</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>Install</h2>
+    <p><a class="button" href="com.siperal.VertiRec.flatpakref">Install VertiRec 1.0.1</a></p>
+    <p>Opens in GNOME Software. Updates then arrive through GNOME Software like any other app.
+       The first install also downloads the GNOME runtime from Flathub.</p>
+    <p>Or in a terminal:</p>
+<pre>flatpak install --user https://siperal.github.io/vertirec/com.siperal.VertiRec.flatpakref</pre>
+  </div>
+
+  <div class="card">
+    <h2>Click effects</h2>
+    <p>To show a ripple on every mouse click, VertiRec uses a small companion GNOME Shell extension.
+       Download <code>vertirec-clicks@siperal.com.shell-extension.zip</code> from the
+       <a href="https://github.com/siperal/vertirec/releases/latest">latest release</a>, then run:</p>
+<pre>gnome-extensions install vertirec-clicks@siperal.com.shell-extension.zip</pre>
+    <p>Log out and back in once, then turn it on in the VertiRec window.</p>
+  </div>
+
+  <footer>
+    Made by <a href="https://www.siperal.com">Siperal</a> ·
+    <a href="https://github.com/siperal/vertirec">Source code</a> (GPL-3.0-or-later) ·
+    Tested on GNOME 51
+  </footer>
+</main>
+</body>
+</html>
