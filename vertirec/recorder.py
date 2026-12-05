@@ -85,7 +85,7 @@ class Recorder(GObject.Object):
         self._stopping = False
         self._applied_crop = None
         self._warned_clamp = False
-        self._cancellable = GLib.Cancellable()
+        self._cancellable = Gio.Cancellable()
         self.portal.create_screencast_session(
             Xdp.OutputType.MONITOR,
             Xdp.ScreencastFlags.NONE,

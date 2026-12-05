@@ -237,6 +237,7 @@ class RecordingFrame(Gtk.Window):
 
         # Record / stop button.
         bx, by = self._record_button_center()
+        cr.new_path()
         cr.arc(bx, by, 12, 0, 2 * math.pi)
         cr.set_source_rgb(1, 1, 1)
         cr.set_line_width(2)
@@ -272,6 +273,9 @@ class RecordingFrame(Gtk.Window):
         cr.move_to(x, cy - logical.height / 2)
         cr.set_source_rgba(*color) if len(color) == 4 else cr.set_source_rgb(*color)
         PangoCairo.show_layout(cr, layout)
+        # show_layout leaves a current point behind; clear it so the next
+        # arc() does not draw a connecting line from the text.
+        cr.new_path()
 
     # ------------------------------------------------------------ input
     def _hit(self, x, y):
